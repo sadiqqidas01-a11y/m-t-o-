@@ -1,0 +1,13 @@
+# ============================================
+# Météo Dashboard — Kubernetes ConfigMap
+# Non-sensitive configuration values
+# ============================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: meteo-config
+data:
+  postgres-db: "meteo_db"
+  postgres-user: "meteo"
+  node-env: "production"
+  app-port: "3000"

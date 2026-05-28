@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tableau de bord météo en temps réel — Conditions actuelles et historique sur 7 jours pour plusieurs villes du monde.">
+    <title>Météo Dashboard — Tableau de bord en temps réel</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ─── Header ─────────────────────────────────────────── -->
+    <header id="app-header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">🌤️</span>
+                <h1>Météo Dashboard</h1>
+            </div>
+            <p class="subtitle">Conditions en temps réel &amp; historique sur 7 jours</p>
+        </div>
+        <div class="header-actions">
+            <span class="last-update" id="last-update">Dernière mise à jour : —</span>
+            <button class="btn btn-refresh" id="btn-refresh" title="Rafraîchir">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <polyline points="1 20 1 14 7 14"></polyline>
+                    <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
+                </svg>
+                Rafraîchir
+            </button>
+            <button class="btn btn-primary" id="btn-add-city" title="Ajouter une ville">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Ajouter une ville
+            </button>
+        </div>
+    </header>
+
+    <!-- ─── Loading Overlay ────────────────────────────────── -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Chargement des données météo...</p>
+        </div>
+    </div>
+
+    <!-- ─── Main Content ───────────────────────────────────── -->
+    <main id="main-content">
+        <!-- Weather Cards Grid -->
+        <section class="section" id="section-current">
+            <h2 class="section-title">
+                <span class="section-icon">🌍</span>
+                Conditions actuelles
+            </h2>
+            <div class="weather-grid" id="weather-grid">
+                <!-- Weather cards will be dynamically inserted here -->
+            </div>
+        </section>
+
+        <!-- Historical Charts -->
+        <section class="section" id="section-history">
+            <h2 class="section-title">
+                <span class="section-icon">📊</span>
+                Historique &amp; Graphiques
+            </h2>
+            <div class="chart-controls">
+                <label for="chart-city-select">Ville :</label>
+                <select id="chart-city-select" class="select-input">
+                    <option value="">Sélectionner une ville</option>
+                </select>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3 class="chart-title">🌡️ Température (7 jours)</h3>
+                    <div class="chart-container">
+                        <canvas id="chart-temperature"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">💧 Humidité (7 jours)</h3>
+                    <div class="chart-container">
+                        <canvas id="chart-humidity"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">💨 Vent (7 jours)</h3>
+                    <div class="chart-container">
+                        <canvas id="chart-wind"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3 class="chart-title">🔽 Pression (7 jours)</h3>
+                    <div class="chart-container">
+                        <canvas id="chart-pressure"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Forecast Section -->
+        <section class="section" id="section-forecast">
+            <h2 class="section-title">
+                <span class="section-icon">📅</span>
+                Prévisions 5 jours
+            </h2>
+            <div class="forecast-container" id="forecast-container">
+                <p class="placeholder-text">Sélectionnez une ville pour afficher les prévisions.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- ─── Add City Modal ─────────────────────────────────── -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal" id="modal-add-city">
+            <div class="modal-header">
+                <h2>Ajouter une ville</h2>
+                <button class="btn-close" id="btn-close-modal">&times;</button>
+            </div>
+            <form id="form-add-city" class="modal-form">
+                <div class="form-group">
+                    <label for="input-city-name">Nom de la ville</label>
+                    <input type="text" id="input-city-name" placeholder="Ex: Marrakech" required>
+                </div>
+                <div class="form-group">
+                    <label for="input-city-country">Code pays (ISO)</label>
+                    <input type="text" id="input-city-country" placeholder="Ex: MA" maxlength="5" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="input-city-lat">Latitude</label>
+                        <input type="number" id="input-city-lat" step="0.0001" placeholder="31.6295" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="input-city-lon">Longitude</label>
+                        <input type="number" id="input-city-lon" step="0.0001" placeholder="-7.9811" required>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Ajouter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ─── Toast Notifications ────────────────────────────── -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- ─── Footer ─────────────────────────────────────────── -->
+    <footer id="app-footer">
+        <p>Météo Dashboard &copy; 2025 — Projet DevOps</p>
+        <p class="footer-api">Données fournies par <a href="https://openweathermap.org" target="_blank" rel="noopener">OpenWeatherMap</a></p>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

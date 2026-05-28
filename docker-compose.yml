@@ -1,0 +1,59 @@
+# ============================================
+# Météo Dashboard — Docker Compose Stack
+# Lancement : docker compose up
+# ============================================
+
+services:
+  # ── Application Node.js ────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    container_name: meteo-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://meteo:meteo@db:5432/meteo_db
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./frontend:/app/frontend:ro
+    restart: unless-stopped
+    networks:
+      - meteo-network
+
+  # ── Base de données PostgreSQL ─────────────
+  db:
+    image: postgres:16-alpine
+    container_name: meteo-db
+    environment:
+      POSTGRES_DB: meteo_db
+      POSTGRES_USER: meteo
+      POSTGRES_PASSWORD: meteo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meteo -d meteo_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - meteo-network
+
+# ── Volumes ──────────────────────────────────
+volumes:
+  pgdata:
+    driver: local
+
+# ── Network ──────────────────────────────────
+networks:
+  meteo-network:
+    driver: bridge

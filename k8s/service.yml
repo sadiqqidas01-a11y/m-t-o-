@@ -1,0 +1,46 @@
+# ============================================
+# Météo Dashboard — Kubernetes Services
+# ============================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: meteo-dashboard-service
+  labels:
+    app: meteo-dashboard
+spec:
+  type: NodePort
+  selector:
+    app: meteo-dashboard
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 3000
+      nodePort: 30080
+---
+# PostgreSQL Service (ClusterIP — internal only)
+apiVersion: v1
+kind: Service
+metadata:
+  name: meteo-db-service
+  labels:
+    app: meteo-db
+spec:
+  type: ClusterIP
+  selector:
+    app: meteo-db
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+---
+# Persistent Volume Claim for PostgreSQL
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

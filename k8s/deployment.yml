@@ -1,0 +1,116 @@
+# ============================================
+# Météo Dashboard — Kubernetes Deployment
+# ============================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meteo-dashboard
+  labels:
+    app: meteo-dashboard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: meteo-dashboard
+  template:
+    metadata:
+      labels:
+        app: meteo-dashboard
+    spec:
+      containers:
+        - name: meteo-app
+          image: YOUR_DOCKERHUB/meteo-dashboard:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: meteo-secrets
+                  key: database-url
+            - name: OPENWEATHER_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: meteo-secrets
+                  key: openweather-api-key
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+---
+# PostgreSQL Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meteo-db
+  labels:
+    app: meteo-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: meteo-db
+  template:
+    metadata:
+      labels:
+        app: meteo-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: meteo-config
+                  key: postgres-db
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: meteo-config
+                  key: postgres-user
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: meteo-secrets
+                  key: postgres-password
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+            - name: init-sql
+              mountPath: /docker-entrypoint-initdb.d
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: postgres-pvc
+        - name: init-sql
+          configMap:
+            name: meteo-init-sql
