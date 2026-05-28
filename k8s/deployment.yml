@@ -19,8 +19,9 @@ spec:
     spec:
       containers:
         - name: meteo-app
-          image: YOUR_DOCKERHUB/meteo-dashboard:latest
+          image: ghcr.io/sadiqqidas01-a11y/m-t-o:latest
           ports:
+
             - containerPort: 3000
           env:
             - name: NODE_ENV
