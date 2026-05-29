@@ -1,7 +1,7 @@
 # 🌤️ Météo Dashboard — Tableau de bord météo en temps réel
 
-[![CI/CD Pipeline](https://github.com/YOUR_USERNAME/meteo-dashboard/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/YOUR_USERNAME/meteo-dashboard/actions/workflows/ci-cd.yml)
-[![Docker Image](https://img.shields.io/docker/v/YOUR_DOCKERHUB/meteo-dashboard?label=Docker%20Hub&logo=docker)](https://hub.docker.com/r/YOUR_DOCKERHUB/meteo-dashboard)
+[![CI/CD Pipeline](https://github.com/sadiqqidas01-a11y/m-t-o/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/sadiqqidas01-a11y/m-t-o/actions/workflows/ci-cd.yml)
+[![GHCR Image](https://img.shields.io/badge/GHCR-ghcr.io%2Fsadiqqidas01--a11y%2Fm--t--o-blue?logo=github)](https://github.com/sadiqqidas01-a11y/m-t-o/pkgs/container/m-t-o)
 
 > Application web qui interroge l'API OpenWeatherMap, affiche les conditions actuelles pour plusieurs villes, et conserve un historique des relevés dans PostgreSQL pour des graphiques sur 7 jours.
 
@@ -22,6 +22,7 @@
 - [Docker](#-docker)
 - [Kubernetes (Bonus)](#-kubernetes-bonus)
 - [Structure du projet](#-structure-du-projet)
+- [Auteurs](#-auteurs)
 - [Contribution](#-contribution)
 
 ---
@@ -35,6 +36,7 @@
 - 🔄 **Rafraîchissement automatique** toutes les 5 minutes
 - 📡 **Collecte automatique** des données toutes les 30 minutes (cron)
 - 🌙 **Interface dark mode** avec design glassmorphism
+- 🔧 **Mode mock** : fonctionne sans clé API (données simulées réalistes)
 
 ---
 
@@ -49,7 +51,7 @@
 | Linter | ESLint |
 | Conteneurisation | Docker, Docker Compose |
 | CI/CD | GitHub Actions |
-| Registre | Docker Hub |
+| Registre d'images | GitHub Container Registry (GHCR) |
 | API externe | OpenWeatherMap |
 
 ---
@@ -72,7 +74,8 @@
 
 - **Docker** et **Docker Compose** (recommandé)
 - OU **Node.js 20+** et **PostgreSQL 16** (développement local)
-- Une **clé API OpenWeatherMap** gratuite → [Obtenir une clé](https://openweathermap.org/api)
+- Une **clé API OpenWeatherMap** gratuite (optionnelle) → [Obtenir une clé](https://openweathermap.org/api)
+  > Sans clé API, l'application utilise automatiquement des données mock réalistes.
 
 ---
 
@@ -82,12 +85,12 @@
 
 ```bash
 # 1. Cloner le dépôt
-git clone https://github.com/YOUR_USERNAME/meteo-dashboard.git
-cd meteo-dashboard
+git clone https://github.com/sadiqqidas01-a11y/m-t-o.git
+cd m-t-o
 
-# 2. Configurer la clé API
+# 2. Configurer la clé API (optionnel — mock utilisé si absent)
 cp .env.example .env
-# Modifier .env et ajouter votre OPENWEATHER_API_KEY
+# Modifier .env et ajouter votre OPENWEATHER_API_KEY si disponible
 
 # 3. Lancer l'application
 docker compose up -d
@@ -100,8 +103,8 @@ docker compose up -d
 
 ```bash
 # 1. Cloner et installer
-git clone https://github.com/YOUR_USERNAME/meteo-dashboard.git
-cd meteo-dashboard/backend
+git clone https://github.com/sadiqqidas01-a11y/m-t-o.git
+cd m-t-o/backend
 npm install
 
 # 2. Configurer l'environnement
@@ -170,48 +173,65 @@ Le pipeline GitHub Actions s'exécute automatiquement à chaque :
 
 ### Étapes du pipeline
 
-1. 📦 Installation des dépendances (avec cache npm)
-2. 🔍 ESLint (analyse statique du code)
-3. 🧪 Tests unitaires
-4. 🧪 Tests d'intégration (avec service PostgreSQL)
-5. 🐳 Build de l'image Docker (uniquement sur `main`)
-6. 📤 Publication sur Docker Hub (uniquement sur `main`)
+| # | Étape | Outil |
+|---|-------|-------|
+| 1 | 📦 Installation des dépendances | `npm ci` avec cache |
+| 2 | 🔍 Analyse statique (Linter) | ESLint |
+| 3 | 🧪 Tests unitaires | Jest |
+| 4 | 🧪 Tests d'intégration | Jest + Supertest + PostgreSQL service |
+| 5 | 🐳 Build de l'image Docker | Docker Buildx |
+| 6 | 📤 Publication sur GHCR | GitHub Container Registry (sur `main` uniquement) |
 
 ### Secrets GitHub à configurer
 
-| Secret | Description |
-|--------|-------------|
-| `DOCKERHUB_USERNAME` | Nom d'utilisateur Docker Hub |
-| `DOCKERHUB_TOKEN` | Token d'accès Docker Hub |
-| `OPENWEATHER_API_KEY` | Clé API OpenWeatherMap |
+| Secret | Description | Obligatoire |
+|--------|-------------|-------------|
+| `OPENWEATHER_API_KEY` | Clé API OpenWeatherMap | Non (mock utilisé si absent) |
+
+> Le pipeline utilise `GITHUB_TOKEN` (automatique) pour publier sur GHCR — aucun secret supplémentaire requis.
+
+### Dernière exécution réussie
+
+➡️ [Voir les exécutions du pipeline](https://github.com/sadiqqidas01-a11y/m-t-o/actions/workflows/ci-cd.yml)
 
 ---
 
 ## 🐳 Docker
 
-### Image Docker
+### Commandes utiles
 
 ```bash
-# Construire l'image
-docker build -t meteo-dashboard ./backend
-
-# Lancer avec Docker Compose
+# Lancer avec Docker Compose (recommandé)
 docker compose up -d
 
-# Voir les logs
+# Voir les logs en temps réel
 docker compose logs -f app
 
 # Arrêter
 docker compose down
+
+# Arrêter et supprimer les volumes (reset complet)
+docker compose down -v
 ```
 
-### Image publiée
+### Image publiée sur GHCR
 
-L'image est disponible sur Docker Hub : `YOUR_DOCKERHUB/meteo-dashboard`
+L'image Docker est publiée automatiquement sur GitHub Container Registry à chaque push sur `main` :
 
 ```bash
-docker pull YOUR_DOCKERHUB/meteo-dashboard:latest
+docker pull ghcr.io/sadiqqidas01-a11y/m-t-o:latest
 ```
+
+🔗 [Voir l'image sur GHCR](https://github.com/sadiqqidas01-a11y/m-t-o/pkgs/container/m-t-o)
+
+### Variables d'environnement
+
+| Variable | Description | Valeur par défaut |
+|----------|-------------|-------------------|
+| `OPENWEATHER_API_KEY` | Clé API OpenWeatherMap | `your_api_key_here` (mock activé) |
+| `DATABASE_URL` | URL de connexion PostgreSQL | `postgresql://meteo:meteo@db:5432/meteo_db` |
+| `PORT` | Port du serveur | `3000` |
+| `NODE_ENV` | Environnement | `development` |
 
 ---
 
@@ -219,15 +239,40 @@ docker pull YOUR_DOCKERHUB/meteo-dashboard:latest
 
 Des manifestes Kubernetes sont disponibles dans le dossier `k8s/`.
 
-```bash
-# Déployer sur Minikube
-minikube start
-kubectl apply -f k8s/
+### Déploiement sur Minikube
 
-# Vérifier le déploiement
+```bash
+# 1. Démarrer Minikube
+minikube start
+
+# 2. Appliquer les manifestes dans l'ordre correct
+kubectl apply -f k8s/pvc.yml
+kubectl apply -f k8s/configmap.yml
+kubectl apply -f k8s/init-sql-configmap.yml
+kubectl apply -f k8s/secret.yml
+kubectl apply -f k8s/deployment.yml
+kubectl apply -f k8s/service.yml
+
+# 3. Vérifier le déploiement
 kubectl get pods
 kubectl get services
+
+# 4. Accéder à l'application
+minikube service meteo-dashboard-service --url
 ```
+
+### Manifestes inclus
+
+| Fichier | Ressource | Description |
+|---------|-----------|-------------|
+| `pvc.yml` | PersistentVolumeClaim | Stockage persistant PostgreSQL (1Gi) |
+| `configmap.yml` | ConfigMap | Variables de configuration non-sensibles |
+| `init-sql-configmap.yml` | ConfigMap | Script SQL d'initialisation de la DB |
+| `secret.yml` | Secret | Credentials base64 (DB, API key) |
+| `deployment.yml` | Deployment | App (2 réplicas) + PostgreSQL |
+| `service.yml` | Service | NodePort (app:30080) + ClusterIP (db) |
+
+> ⚠️ Avant de déployer, remplacer la valeur `openweather-api-key` dans `k8s/secret.yml` par votre clé encodée en base64 : `echo -n 'VOTRE_CLE' | base64`
 
 ---
 
@@ -235,29 +280,40 @@ kubectl get services
 
 ```
 météo/
-├── .github/workflows/ci-cd.yml    # Pipeline CI/CD
+├── .github/workflows/ci-cd.yml    # Pipeline CI/CD GitHub Actions
 ├── backend/
 │   ├── src/
 │   │   ├── app.js                 # Configuration Express
 │   │   ├── server.js              # Point d'entrée
 │   │   ├── config/database.js     # Connexion PostgreSQL
-│   │   ├── controllers/           # Logique métier
-│   │   ├── routes/                # Définition des routes
-│   │   ├── services/              # Services (API, cron)
-│   │   └── middleware/            # Middleware Express
-│   ├── tests/                     # Tests Jest + Supertest
-│   ├── Dockerfile                 # Image Docker (multi-stage)
+│   │   ├── controllers/           # Logique métier (cities, weather)
+│   │   ├── routes/                # Définition des routes API
+│   │   ├── services/              # Services (weatherService, cronService)
+│   │   └── middleware/            # Middleware Express (errorHandler)
+│   ├── tests/
+│   │   ├── unit/                  # Tests unitaires (Jest)
+│   │   └── integration/           # Tests d'intégration (Supertest)
+│   ├── Dockerfile                 # Image Docker multi-stage
 │   └── package.json
 ├── frontend/
 │   ├── index.html                 # Page principale
 │   ├── css/style.css              # Design system dark mode
-│   └── js/                        # Modules JavaScript
-├── database/init.sql              # Schéma SQL
+│   └── js/                        # Modules JavaScript (api, ui, charts, app)
+├── database/init.sql              # Schéma SQL + données initiales
 ├── k8s/                           # Manifestes Kubernetes
-├── docker-compose.yml             # Stack complète
-├── .env.example                   # Template d'environnement
+├── docker-compose.yml             # Stack complète (app + db)
+├── .env.example                   # Template des variables d'environnement
 └── README.md                      # Ce fichier
 ```
+
+---
+
+## 👥 Auteurs
+
+Ce projet a été réalisé dans le cadre du module **DevOps 2025-2026** (Pr. Soufiane HAMIDA).
+
+- **Étudiant 1** — [@sadiqqidas01-a11y](https://github.com/sadiqqidas01-a11y)
+- **Étudiant 2** — *(à compléter : prénom NOM / @github_handle)*
 
 ---
 
@@ -269,24 +325,26 @@ météo/
 2. Committer avec Conventional Commits : `git commit -m "feat: ajouter nouvelle fonctionnalité"`
 3. Pousser la branche : `git push origin feature/ma-fonctionnalite`
 4. Créer une Pull Request vers `develop`
-5. Après revue, merger dans `develop`
+5. Après revue par l'autre membre, merger dans `develop`
 6. Merger `develop` dans `main` pour la release
 
 ### Convention de commits
 
-- `feat:` — Nouvelle fonctionnalité
-- `fix:` — Correction de bug
-- `docs:` — Documentation
-- `test:` — Tests
-- `ci:` — CI/CD
-- `refactor:` — Refactoring
-- `style:` — Formatage
+| Préfixe | Usage |
+|---------|-------|
+| `feat:` | Nouvelle fonctionnalité |
+| `fix:` | Correction de bug |
+| `docs:` | Documentation |
+| `test:` | Tests |
+| `ci:` | Pipeline CI/CD |
+| `refactor:` | Refactoring |
+| `chore:` | Maintenance |
 
 ---
 
 ## 📄 Licence
 
-MIT — Projet réalisé dans le cadre du module DevOps.
+MIT — Projet réalisé dans le cadre du module DevOps 2025-2026.
 
 ---
 
