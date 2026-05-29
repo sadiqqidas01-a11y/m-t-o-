@@ -11,9 +11,6 @@ on:
   pull_request:
     branches: [main, develop]
 
-env:
-  DOCKER_IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/meteo-dashboard
-
 jobs:
   # ─── Job 1: Lint & Test ─────────────────────
   test:

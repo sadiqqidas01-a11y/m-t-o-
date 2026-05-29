@@ -1,0 +1,15 @@
+# ============================================
+# Météo Dashboard — Kubernetes PersistentVolumeClaim
+# Stockage persistant pour PostgreSQL
+# À appliquer en premier : kubectl apply -f k8s/pvc.yml
+# ============================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
